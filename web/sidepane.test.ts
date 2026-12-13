@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { closeTab, crumbs, openTab, splitDiff, statusWord, toggleTab, tabLabel, parentOf } from './sidepane.ts';
+import { closeTab, crumbs, humanSize, openTab, splitDiff, statusWord, toggleTab, tabLabel, parentOf } from './sidepane.ts';
+import { fileSize } from './mailview.ts';
 
 test('tabs: open focuses an open tab, adds a new one after the active one', () => {
   let p = openTab(null, { kind: 'changes' });
@@ -92,4 +93,17 @@ test('unmerged paths show Conflict, including both-added and both-deleted paths'
   }
   assert.equal(statusWord('AM'), 'Added');
   assert.equal(statusWord('MD'), 'Deleted');
+});
+
+test('humanSize: a size moves up a unit instead of rounding to 1024 of the smaller one', () => {
+  assert.equal(humanSize(0), '0 B');
+  assert.equal(humanSize(1023), '1023 B');
+  assert.equal(humanSize(1024), '1 KB');
+  assert.equal(humanSize(1048575), '1.0 MB');
+  assert.equal(humanSize(1048576), '1.0 MB');
+  assert.equal(humanSize(1.5 * 1024 * 1024), '1.5 MB');
+  assert.equal(humanSize(1024 ** 3 - 1), '1.0 GB');
+  assert.equal(humanSize(5 * 1024 ** 3), '5.0 GB');
+  assert.equal(fileSize(0), '');
+  assert.equal(fileSize(5 * 1024 ** 3), '5.0 GB');
 });

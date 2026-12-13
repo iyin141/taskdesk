@@ -108,4 +108,16 @@ export function statusWord(s: string): string {
   return 'Changed';
 }
 
-export const humanSize = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+/** "12 KB", "1.5 MB", "5.0 GB". A size moves up a unit when it would round to 1024 of the smaller one, so 1,048,575 bytes
+ *  reads "1.0 MB", not "1024 KB". */
+export function humanSize(n: number): string {
+  if (n < 1024) return `${n} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let v = n / 1024;
+  let i = 0;
+  while (i < units.length - 1 && (i === 0 ? Math.round(v) : Number(v.toFixed(1))) >= 1024) {
+    v /= 1024;
+    i++;
+  }
+  return i === 0 ? `${Math.round(v)} KB` : `${v.toFixed(1)} ${units[i]}`;
+}

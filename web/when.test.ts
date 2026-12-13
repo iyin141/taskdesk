@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { parseWhen, remindAtOf, suggestWhen } from './when.ts';
+import { parseWhen, remindAtOf, suggestWhen, whenText } from './when.ts';
 
 // Friday 20 Nov 2026, 12:08 local time.
 const NOW = new Date(2026, 10, 20, 12, 8).getTime();
@@ -286,4 +286,17 @@ test('every suggestion label names the time it sets', () => {
   for (const q of ['this week', 'this we', 'next week', 'tomorrow', 'tom eve', 'fri 3', 'dec 24', '2', 'tonight', 'tonight 9', 'next fr', 'in 2 hours', '3pm']) {
     for (const s of suggestWhen(q, NOW)) assert.equal(parseWhen(s.label, NOW), s.at, `${q} → ${s.label}`);
   }
+});
+
+test('a time in the past names its date, not only a weekday that reads as the coming one', () => {
+  const tr = (k: string, v?: Record<string, string | number>) => (v ? k.replace(/\{(\w+)\}/g, (_m, x: string) => String(v[x])) : k);
+  const label = (ms: number) => whenText(ms, NOW, tr, 'en-US');
+  // Within the coming week the weekday alone is clear.
+  assert.match(label(d(2026, 11, 23, 15)), /^Mon 3:00\sPM$/);
+  // Three weeks ago, yesterday and two days ago also fell on a weekday, but must not read as the coming one.
+  for (const past of [d(2026, 10, 30, 15), d(2026, 11, 19, 15), d(2026, 11, 18, 15)]) {
+    const text = label(past);
+    assert.match(text, /Oct|Nov/, `${text} should name its month`);
+  }
+  assert.match(label(d(2026, 11, 20, 9)), /^today /);
 });
